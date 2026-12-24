@@ -1,23 +1,21 @@
-Copyright (c) 2026 Augusto Mantero. Todos los derechos reservados.
-All Rights Reserved.
+MIT License
 
-Este software, su código fuente, documentación y archivos asociados (el
-"Software") son propiedad de Augusto Mantero (el "Titular").
+Copyright (c) 2026 Augusto Mantero
 
-Queda prohibida la reproducción, copia, distribución, publicación,
-modificación, sublicencia, uso o explotación, total o parcial, por cualquier
-medio o procedimiento, sin la autorización previa, expresa y por escrito del
-Titular.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-Ninguna disposición de este archivo concede licencia o derecho alguno sobre
-marcas, patentes u otros derechos de propiedad intelectual del Titular.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-EL SOFTWARE SE PROVEE "TAL CUAL", SIN GARANTÍA DE NINGÚN TIPO, EXPRESA O
-IMPLÍCITA, INCLUYENDO PERO NO LIMITÁNDOSE A LAS GARANTÍAS DE COMERCIABILIDAD,
-IDONEIDAD PARA UN FIN PARTICULAR Y NO INFRACCIÓN. EN NINGÚN CASO EL TITULAR
-SERÁ RESPONSABLE POR RECLAMOS, DAÑOS U OTRAS RESPONSABILIDADES DERIVADAS DEL
-USO DEL SOFTWARE.
-
-Nota: el uso del Software para acceder a servicios de terceros (p. ej.
-bolsas de empleo) puede estar sujeto a los términos de servicio de dichos terceros,
-cuya observancia es responsabilidad exclusiva de quien lo utilice.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -96,4 +96,4 @@ El código del radar está en español (su dominio y su usuario son argentinos);
 
 ## Licencia
 
-Propietaria, todos los derechos reservados. Ver [LICENSE](LICENSE).
+MIT. Ver [LICENSE](LICENSE).

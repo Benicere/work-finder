@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 authors = [{ name = "Augusto Mantero" }]
 license = { file = "LICENSE" }
-classifiers = ["License :: Other/Proprietary License", "Private :: Do Not Upload"]
+classifiers = ["License :: OSI Approved :: MIT License", "Private :: Do Not Upload"]
 dependencies = [
     "anthropic>=0.40.0",
     "python-dotenv>=1.0.0",

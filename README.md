@@ -97,4 +97,4 @@ All docs except this README are in Spanish.
 
 ## License
 
-Proprietary, all rights reserved. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
