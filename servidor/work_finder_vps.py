@@ -549,41 +549,46 @@ def telegram_respuestas(db, env, enviar=None) -> int:
 def revisar(consultas=None, cuando=None) -> dict:
     """Una pasada: solo las fuentes cuyo intervalo vencio. Backoff exponencial ante errores."""
     consultas = consultas or CONSULTAS
-    cuando = cuando or ahora()
+    # Cada fuente tiene su propio reloj. Una consulta lenta no adelanta las siguientes.
+    instante_fijo = cuando
+    cuando = ahora() if instante_fijo is None else instante_fijo
     cfg = leer_filtro()
     db = abrir()
     resumen = {}
     try:
         for nombre, consulta in consultas.items():
             fila = db.execute("SELECT * FROM fuentes WHERE nombre = ?", (nombre,)).fetchone()
-            if fila and fila["proxima"] and fila["proxima"] > cuando:
-                continue
             intervalo = INTERVALOS.get(nombre, 3600)
+            inicio = ahora() if instante_fijo is None else instante_fijo
+            if fila and ((fila["proxima"] or 0) > inicio or
+                         (fila["ultimo_ok"] is not None and fila["ultimo_ok"] + intervalo > inicio)):
+                continue
             try:
                 if nombre == "himalayas":
                     vistos = lambda i: bool(db.execute("SELECT 1 FROM vistos WHERE id = ?", (i,)).fetchone())  # noqa: E731
                     ofertas = consulta(cfg, fila, vistos)
                 else:
                     ofertas = consulta(cfg, fila)
+                fin = ahora() if instante_fijo is None else instante_fijo
                 with db:
-                    nuevas, descartadas = encolar(db, ofertas, cfg, cuando)
+                    nuevas, descartadas = encolar(db, ofertas, cfg, fin)
                     db.execute("""INSERT INTO fuentes(nombre, proxima, fallos, ultimo_ok, ultimo_error, nuevas)
                                   VALUES(?, ?, 0, ?, NULL, ?) ON CONFLICT(nombre) DO UPDATE SET
                                   proxima = excluded.proxima, fallos = 0, ultimo_ok = excluded.ultimo_ok,
                                   ultimo_error = NULL, nuevas = excluded.nuevas""",
-                               (nombre, cuando + intervalo * random.uniform(1.0, 1.15), cuando, nuevas))
+                               (nombre, fin + intervalo * random.uniform(1.0, 1.15), fin, nuevas))
                 resumen[nombre] = f"{len(ofertas)} leidas, {nuevas} nuevas, {descartadas} descartadas"
             except Exception as e:  # una fuente caida no frena a las demas
                 fallos = (fila["fallos"] if fila else 0) + 1
-                espera = intervalo * (2 ** min(fallos, 5))
+                fin = ahora() if instante_fijo is None else instante_fijo
+                espera = min(intervalo * (2 ** min(fallos, 5)), 24 * 3600)
                 if isinstance(e, ErrorHTTP) and e.espera:
                     espera = max(espera, e.espera)
-                espera = min(espera, 24 * 3600)
                 with db:
                     db.execute("""INSERT INTO fuentes(nombre, proxima, fallos, ultimo_error) VALUES(?, ?, ?, ?)
                                   ON CONFLICT(nombre) DO UPDATE SET proxima = excluded.proxima,
                                   fallos = excluded.fallos, ultimo_error = excluded.ultimo_error""",
-                               (nombre, cuando + espera, fallos, repr(e)[:300]))
+                               (nombre, fin + espera, fallos, repr(e)[:300]))
                 resumen[nombre] = f"error {e!r}"[:200]
             time.sleep(1)
         env = leer_env()

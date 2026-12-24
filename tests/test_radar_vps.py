@@ -209,3 +209,31 @@ def test_url_con_espacios_se_descarta(cola):
 
 def test_telegram_escapa_html():
     assert v._esc("<b>A & B</b> \"x\"") == "&lt;b&gt;A &amp; B&lt;/b&gt; \"x\""
+
+
+def test_intervalo_minimo_desde_el_fin_de_la_consulta(cola, monkeypatch):
+    ahora = 100_000
+    monkeypatch.setattr(v, "ahora", lambda: ahora)
+    monkeypatch.setattr(v.random, "uniform", lambda minimo, maximo: minimo)
+
+    def consultar(cfg, estado):
+        nonlocal ahora
+        ahora += 20
+        return []
+
+    fuentes = {"remotive": consultar}
+    assert "remotive" in v.revisar(fuentes)
+    ahora += v.INTERVALOS["remotive"] - 1
+    assert "remotive" not in v.revisar(fuentes)
+    ahora += 1
+    assert "remotive" in v.revisar(fuentes)
+
+
+def test_respeta_retry_after_mayor_a_un_dia(cola):
+    def limitada(cfg, estado):
+        raise v.ErrorHTTP(429, 90_000)
+
+    fuentes = {"jobicy": limitada}
+    assert "error" in v.revisar(fuentes, cuando=100_000)["jobicy"]
+    assert "jobicy" not in v.revisar(fuentes, cuando=189_999)
+    assert "jobicy" in v.revisar(fuentes, cuando=190_000)

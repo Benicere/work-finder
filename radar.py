@@ -23,7 +23,7 @@ if sys.stderr is None:
 
 from dotenv import load_dotenv
 
-from src.settings import ROOT_DIR  # solo rutas: el entorno se lee después (get_settings)
+from src.settings import DATA_DIR, ROOT_DIR  # solo rutas: el entorno se lee después (get_settings)
 
 load_dotenv(ROOT_DIR / ".env")
 
@@ -103,7 +103,11 @@ def cmd_calibrar(args) -> None:
         fuentes = list(FUENTES_API)
     else:
         fuentes = [f for f in args.fuentes.split(",") if f]
-    ruta = calibrar(cfg, m.perfil, fuentes, not args.sin_ia, args.max_ia)
+    with Candado(DATA_DIR / "feeds" / "calibrar.lock") as libre:
+        if not libre:
+            print("Ya hay una calibración en curso.")
+            return
+        ruta = calibrar(cfg, m.perfil, fuentes, not args.sin_ia, args.max_ia)
     print(f"Informe: {ruta}")
 
 

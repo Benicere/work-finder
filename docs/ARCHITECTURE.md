@@ -243,6 +243,9 @@ Un candado (`data/radar/ciclo.lock`) evita dos ciclos a la vez.
 
 ### 6.2 Pasada del VPS (`revisar`, cron)
 
+La espera mínima de cada fuente se mide desde el fin de la consulta, con hasta un 15 % de demora extra.
+Las esperas de `Retry-After` se respetan aunque superen un día.
+
 Por cada fuente a la que le toca: pedir → normalizar → prefiltro → dedup → encolar. Una fuente caída
 entra en backoff sin frenar a las demás. Después, Telegram si corresponde.
 
