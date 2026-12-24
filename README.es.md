@@ -2,20 +2,29 @@
 
 [![tests](https://github.com/Benicere/work-finder/actions/workflows/ci.yml/badge.svg)](https://github.com/Benicere/work-finder/actions/workflows/ci.yml)
 
-> **Estado:** en uso personal · Revisado: 24/12/2026 · 🇬🇧 [English](README.md)
+[English](README.md) · [Manual](docs/MANUAL.md) · [Reglas del radar](docs/ARCHITECTURE.md#5-reglas-del-radar)
 
-## Qué es
+## Probalo en una terminal
 
-Los buenos puestos remotos para un junior se llenan rápido, y la mayoría de los avisos que parecen
-remotos no aceptan a alguien que trabaja desde Argentina o piden más años de los que tiene un
-junior. Leer los portales a mano es llegar tarde y filtrar ruido.
+```bash
+uv run python radar.py demo
+```
 
-work_finder tiene dos herramientas. El **radar** corre solo: cada 10 minutos un script en el VPS
-revisa cuáles de los seis portales con API o RSS toca consultar. La PC filtra los avisos con reglas
-deterministas estrictas, puntúa con un modelo local y abre una ventana siempre encima con un botón
-directo a la oferta. Primero velocidad, después calidad: pocas ventanas, y todas valen la pena. El
-**bot clásico** (`main.py`) es una búsqueda a demanda en esos mismos portales que puntúa con IA y
-arma cover letters pensadas para los ATS.
+Cuatro avisos ficticios pasan por el motor real. Uno abriría una ventana, otro va a la lista,
+un puesto senior queda afuera y el radar reconoce una publicación repetida. La demo usa el
+perfil de ejemplo, puntaje rápido y una base temporal que se borra al salir. Una vez instaladas
+las dependencias, funciona sin red, perfil personal, VPS ni modelo. No abre ventanas.
+
+![Ventana de Windows con dos ofertas ficticias de ejemplo](docs/demo.png)
+
+La captura usa otros datos de ejemplo. Para ver esa ventana en Windows, ejecutá
+`powershell -STA -File pc/ventana.ps1 -Demo` y cerrala con Esc.
+
+## Para qué lo uso
+
+El radar recorre seis fuentes públicas desde un VPS. En la PC aplica filtros, puntúa
+con un modelo local y muestra las mejores coincidencias. El bot clásico (`main.py`)
+permite buscar a pedido y preparar cartas de presentación desde la PC.
 
 ## Inicio rápido
 
@@ -53,9 +62,7 @@ PC (tarea cada minuto) ───────────────────
                                         → ventana siempre encima → "Abrir oferta" / feedback
 ```
 
-- Abre ventana solo para puestos remotos trabajables desde Argentina, de media jornada o ≤ 4 h por
-  día, con puntaje final sobre el umbral y "aplicar" según el modelo. Los de jornada completa que
-  encajan van a una lista.
+- Por defecto, el radar prioriza la media jornada. Puede avisar sin IA si el puntaje rápido es suficiente. La jornada completa, el trabajo híbrido y la mudanza tienen reglas propias.
 - Todo lo que devuelve el modelo pasa por un validador Pydantic antes de usarse.
 - Solo fuentes con API o feed público, cada una con su intervalo y backoff ante errores.
 
@@ -65,7 +72,7 @@ Detalle completo: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 | Carpeta | Qué vive ahí |
 |---|---|
-| `radar.py` | Entrada del radar: `ciclo`, `calibrar`, `lista`, `estado`, `exportar-filtro` |
+| `radar.py` | Entrada del radar: `demo`, `ciclo`, `calibrar`, `lista`, `estado`, `exportar-filtro` |
 | `src/radar/` | Radar en la PC: config, perfil, puntaje rápido, guardián de recursos, IA, motor, puente con la ventana |
 | `servidor/` | Script del VPS y reglas deterministas compartidas VPS/PC (solo stdlib) |
 | `pc/` | Ventana WPF (PowerShell), lanzador oculto e instalador de la tarea programada |

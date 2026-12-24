@@ -1,5 +1,6 @@
 """Radar de ofertas: entrada de la PC.
 
+    python radar.py demo             ejemplo local sin red, IA ni perfil personal
     python radar.py ciclo            lo corre la tarea programada cada minuto (rápido)
     python radar.py calibrar         pipeline completo sobre una muestra real, sin ventanas -> exports/
     python radar.py lista            ofertas en la lista (remoto, buen puntaje, sin ventana)
@@ -27,7 +28,7 @@ from src.settings import ROOT_DIR  # solo rutas: el entorno se lee después (get
 load_dotenv(ROOT_DIR / ".env")
 
 from src.logging_config import get_logger  # noqa: E402
-from src.radar import perfil, puntaje, recursos  # noqa: E402
+from src.radar import demo, perfil, puntaje, recursos  # noqa: E402
 from src.radar.almacen import Almacen  # noqa: E402
 from src.radar.config import RadarConfig  # noqa: E402
 from src.radar.motor import Motor  # noqa: E402
@@ -146,6 +147,7 @@ def cmd_exportar_filtro(_args) -> None:
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description="Radar de ofertas (PC)")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("demo", help="ejemplo local con ofertas ficticias").set_defaults(f=demo.mostrar)
     sub.add_parser("ciclo").set_defaults(f=cmd_ciclo)
     p = sub.add_parser("calibrar")
     p.add_argument("--fuentes", default=None,

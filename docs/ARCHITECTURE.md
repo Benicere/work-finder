@@ -59,6 +59,8 @@ PC (tarea "Work Finder Radar", cada minuto y al iniciar sesión)
 
 ### Radar: PC
 
+`src/radar/demo.py` ejecuta el prefiltro, la deduplicación y el puntaje real con cuatro avisos ficticios. Fuerza la decisión sin IA para cada aviso pendiente en una base temporal.
+
 | Archivo | Qué hace |
 |---|---|
 | `radar.py` | Entrada (argparse): `ciclo`, `calibrar`, `lista`, `estado`, `exportar-filtro`. |

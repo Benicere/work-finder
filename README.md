@@ -2,20 +2,29 @@
 
 [![tests](https://github.com/Benicere/work-finder/actions/workflows/ci.yml/badge.svg)](https://github.com/Benicere/work-finder/actions/workflows/ci.yml)
 
-> **Status:** in personal use · Reviewed: 24/12/2026 · 🇪🇸 [Español](README.es.md)
+[Español](README.es.md) · [Operations manual](docs/MANUAL.md) · [Filtering rules](docs/ARCHITECTURE.md#5-reglas-del-radar)
 
-## What it is
+## Try the radar in a terminal
 
-Good remote junior roles fill up fast, and most postings that look remote are not open to someone
-working from Argentina, or ask for more years than a junior has. Reading job boards by hand means
-arriving late and wading through noise.
+```bash
+uv run python radar.py demo
+```
 
-work_finder has two tools. The **radar** runs on its own: every 10 minutes a VPS script checks which
-of six public APIs and RSS feeds are due for a refresh. The PC filters new postings with strict
-deterministic rules, scores with a local LLM and opens an always-on-top window with a button
-straight to the posting. Speed first, then quality: few windows, all of them worth opening. The
-**classic bot** (`main.py`) is an on-demand search over the same boards that scores postings with AI
-and drafts ATS-friendly cover letters.
+Follow four fictional postings through the actual radar. One would open a window, one
+goes to the shortlist, one fails the seniority filter and one is a duplicate. The demo
+uses the sample profile, deterministic scoring and a temporary database. Once dependencies
+are installed it runs offline, without personal settings, a server, a model or pop-ups.
+
+![Two sample jobs in the Windows notification window](docs/demo.png)
+
+The Windows preview uses a separate set of sample jobs. Run
+`powershell -STA -File pc/ventana.ps1 -Demo` and press Esc to close it.
+
+## Daily use
+
+A VPS polls six public feeds. The PC filters new postings, scores them with a local
+model and shows the best matches. The classic bot (`main.py`) can also search the same
+boards on demand and draft cover letters from your PC.
 
 ## Quick start
 
@@ -52,8 +61,7 @@ PC (task every minute) ───────────────────
                                         → always-on-top window → "Open posting" / feedback
 ```
 
-- A window opens only for remote roles workable from Argentina, part-time or ≤ 4 h/day, final score
-  over the threshold and an "apply" verdict from the model. Full-time matches go to a list.
+- By default, the radar prioritizes part-time work. A high quick score can trigger an alert without AI. Full-time, hybrid and relocation offers have separate rules.
 - Everything the model returns goes through a Pydantic validator before it is used.
 - Only sources with a public API or feed, each with its own interval and backoff on errors.
 
@@ -63,7 +71,7 @@ Full detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (Spanish).
 
 | Folder | What lives there |
 |---|---|
-| `radar.py` | Radar entry point: `ciclo`, `calibrar`, `lista`, `estado`, `exportar-filtro` |
+| `radar.py` | Radar entry point: `demo`, `ciclo`, `calibrar`, `lista`, `estado`, `exportar-filtro` |
 | `src/radar/` | Radar on the PC: config, profile, fast score, resource guardian, LLM, engine, window bridge |
 | `servidor/` | VPS script and the deterministic rules shared by VPS and PC (stdlib only) |
 | `pc/` | WPF window (PowerShell), hidden launcher and scheduled-task installer |

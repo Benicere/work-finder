@@ -52,6 +52,7 @@ en inglés.
 | `test_scorer.py` | `src/matcher/scorer.py` (filtro previo a la IA) |
 | `test_database.py` | `src/storage/database.py` |
 | `test_filtro.py` | `servidor/filtro.py` · C06 cubre horarios, otras duraciones, negaciones y contradicciones con la fuente |
+| `test_radar_demo.py` | `src/radar/demo.py` (ejemplo aislado del perfil y la base personal) |
 | `test_radar_vps.py` | `servidor/work_finder_vps.py` |
 | `test_ai.py` | `src/ai.py` (payloads de Ollama/DeepSeek y fallas como `AIError`) |
 | `test_radar_perfil.py` | `src/radar/perfil.py` |

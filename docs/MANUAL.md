@@ -1,6 +1,6 @@
 # Manual
 
-> **Para:** quien usa u opera (Augusto) · **Clase:** VIVO · **Revisado:** 04/12/2026
+> **Para:** quien usa u opera (Augusto) · **Clase:** VIVO · **Revisado:** 24/12/2026
 > **Responde:** ¿cómo se instala, se despliega, se usa, se revisa y se apaga work_finder?
 
 ## Índice
@@ -14,6 +14,8 @@
 7. Lo que no hay que hacer
 
 ## 1. Qué es
+
+Probá `uv run python radar.py demo` antes de configurar el perfil. Es una simulación en consola y no contacta al VPS.
 
 El **radar** busca ofertas remotas de media jornada que encajan con el perfil y abre una ventana
 imposible de ignorar con un botón directo a la oferta. Corre solo: cada 10 minutos, el VPS revisa cuáles de las seis
