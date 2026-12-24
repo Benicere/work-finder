@@ -1,0 +1,40 @@
+{
+  "getonbrd": {"data": [
+    {"id": "frontend-junior-acme-remote", "type": "job", "attributes": {
+      "title": "Frontend Developer Junior", "description": "<p>React y <b>Next.js</b>. Medio tiempo.</p>",
+      "functions": "<ul><li>Maquetar</li></ul>", "desirable": "", "benefits": "", "projects": "",
+      "remote": true, "remote_modality": "fully_remote", "remote_zone": null, "countries": ["Remote"],
+      "category_name": "Programming", "published_at": 1796053870,
+      "modality": {"data": {"id": 2, "type": "modality"}}, "seniority": {"data": {"id": 2, "type": "seniority"}},
+      "company": {"data": {"id": "acme", "type": "company", "attributes": {"name": "Acme"}}}},
+     "links": {"public_url": "https://www.getonbrd.com/jobs/frontend-junior-acme-remote"}},
+    {"id": "backend-cl", "type": "job", "attributes": {
+      "title": "Backend Developer", "description": "Node", "remote": true, "remote_modality": "remote_local",
+      "countries": ["Chile"], "published_at": 1796053870,
+      "modality": {"data": {"id": 1}}, "seniority": {"data": {"id": 4}}},
+     "links": {"public_url": "https://www.getonbrd.com/jobs/backend-cl"}}
+  ]},
+  "remotive": {"jobs": [
+    {"id": 2091165, "url": "https://remotive.com/remote-jobs/software-development/react-2091165",
+     "title": "React Developer", "company_name": "Fluence", "tags": ["react"], "job_type": "part_time",
+     "publication_date": "2026-11-29T18:56:57", "candidate_required_location": "Worldwide",
+     "description": "<p>20 hours per week, React.</p>"}
+  ]},
+  "remoteok": [
+    {"legal": "API Terms of Service"},
+    {"id": "1138373", "epoch": 1796078440, "company": "Veeva", "position": "Software Engineer in Test",
+     "tags": ["qa"], "description": "<div>QA</div>", "location": "US Only",
+     "url": "https://remoteOK.com/remote-jobs/x-1138373"}
+  ],
+  "himalayas": {"jobs": [
+    {"title": "Web Developer", "companyName": "Ecolab", "employmentType": "Part Time", "seniority": ["Entry-level"],
+     "locationRestrictions": ["Argentina", "Brazil"], "categories": ["Web"], "description": "<p>React</p>",
+     "pubDate": 1796160474, "guid": "https://himalayas.app/companies/ecolab/jobs/web-developer"}
+  ]},
+  "jobicy": {"jobs": [
+    {"id": 165325, "url": "https://jobicy.com/jobs/165325-x", "jobTitle": "Frontend Engineer", "companyName": "Lux",
+     "jobIndustry": ["Software Engineering"], "jobType": ["Full-Time"], "jobTypeSlugs": ["full-time"],
+     "jobGeo": "Anywhere", "jobLevel": "Senior", "jobDescription": "<p>React</p>", "pubDate": "2026-12-01T14:06:45+00:00"}
+  ]},
+  "wwr": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss version=\"2.0\"><channel><item><title>Sezzle: Junior Web Developer</title><region>Anywhere in the World</region><category>Programming</category><description>&lt;p&gt;React part-time&lt;/p&gt;</description><pubDate>Wed, 11 Nov 2026 17:01:11 +0000</pubDate><link>https://weworkremotely.com/remote-jobs/sezzle-junior-web-developer</link></item></channel></rss>"
+}

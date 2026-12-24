@@ -1,0 +1,37 @@
+# --- Entorno / Python ---
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# --- Secretos y PII (NO versionar) ---
+.env
+# perfil real con datos personales (usar config/profile.example.yaml como plantilla)
+config/profile.yaml
+# perfil completo armado del barrido de proyectos (datos personales y evaluación)
+config/perfil_completo.md
+config/perfil_match.yaml
+# análisis privados (plan de GitHub con ubicación de secretos, plan de postulación)
+docs/private/
+# CV y similares
+*.pdf
+cv/
+
+# --- Datos y salida generada (se regeneran) ---
+data/
+logs/
+exports/
+
+# --- SO / editores ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# --- Radar (servidor/): estado del VPS si alguna vez se copia de vuelta ---
+servidor/.env
+servidor/*.db
+servidor/*.db-*
+servidor/filtro.json
+servidor/radar.log*

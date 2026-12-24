@@ -1,0 +1,31 @@
+# Perfil ficticio para los tests del radar (mismo esquema que config/perfil_match.yaml).
+version: 1
+resumen: "Desarrollador web junior de prueba."
+nivel_general: junior
+idiomas: {espanol: nativo, ingles: "B2"}
+roles_objetivo:
+  - "Desarrollador web junior"
+  - "Junior Frontend Developer"
+  - "Next.js Developer (junior)"
+roles_posibles_con_esfuerzo:
+  - "WordPress Developer"
+roles_descartados:
+  - "senior / sr."
+  - "mobile nativo (iOS / Android)"
+  - "data scientist"
+habilidades:
+  - {nombre: "Next.js (App Router)", nivel: 3, evidencia: "proyecto de prueba"}
+  - {nombre: "React", nivel: 3, evidencia: "proyecto de prueba"}
+  - {nombre: "Tailwind CSS", nivel: 3, evidencia: "proyecto de prueba"}
+  - {nombre: "TypeScript", nivel: 2, evidencia: "proyecto de prueba"}
+  - {nombre: "Testing (Vitest, pytest)", nivel: 2, evidencia: "proyecto de prueba"}
+palabras_clave:
+  es: ["desarrollador web", "junior", "Next.js", "React", "remoto", "media jornada"]
+  en: ["web developer", "frontend developer", "junior", "Next.js", "React", "remote", "part-time"]
+busquedas_sugeridas:
+  - "desarrollador web junior remoto"
+  - "react developer part-time remote"
+excluir_titulo: ["senior", "lead", "ios", "android"]
+excluir_descripcion: ["security clearance", "on-site"]
+dealbreakers: ["presencial", "pide pagar para empezar"]
+preferencias: {modalidad: remoto, jornada_ideal: "media jornada / 4 h", acepta_jornada_completa_remota: true}

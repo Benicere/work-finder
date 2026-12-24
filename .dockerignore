@@ -1,0 +1,21 @@
+.venv/
+.git/
+data/
+logs/
+exports/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.env
+# perfil real con PII: se monta en runtime (ver docker-compose.yml), no se hornea
+config/profile.yaml
+config/perfil_match.yaml
+config/perfil_completo.md
+docs/private/
+servidor/.env
+servidor/*.db*
+servidor/filtro.json
+servidor/radar.log*
+cv/
+*.pdf

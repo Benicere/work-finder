@@ -1,0 +1,60 @@
+# Cada área aporta un rol visible para la IA, consultas remotas y variantes de títulos.
+# Los roles expresan intereses. Las habilidades y la experiencia vienen del perfil.
+areas:
+  AI Automation Developer:
+    consultas: ["AI automation developer junior", "desarrollador automatizaciones IA remoto"]
+    variantes: ["AI Automation Specialist", "Automatización con IA", "Automatizaciones con IA", "Workflow Automation"]
+  Junior Software Developer:
+    consultas: ["junior software developer remote LATAM", "desarrollador web junior remoto", "junior backend developer remote LATAM"]
+    variantes: ["Software Developer", "Software Engineer", "Desarrollador de software",
+                "Junior Web Developer", "Desarrollador web", "Frontend Developer",
+                "Full Stack Developer", "Backend Developer", "Backend Engineer"]
+  Integration Specialist:
+    consultas: ["integration specialist remote LATAM", "analista de integraciones remoto"]
+    variantes: ["API Integration", "Integrations Specialist", "Integration Developer", "Integration Engineer", "Analista de integraciones", "Integración de APIs"]
+  Data Analyst:
+    consultas: ["junior data analyst remote LATAM", "analista de datos junior remoto"]
+    variantes: ["Analista de datos", "Data Analytics", "Analista de BI", "BI Analyst"]
+  QA Tester:
+    consultas: ["QA tester junior remoto", "junior QA analyst remote LATAM"]
+    variantes: ["QA Analyst", "QA Automation", "QA Manual", "QA Engineer", "Analista QA", "Tester manual", "Software Tester"]
+  Implementation Specialist:
+    consultas: ["implementation specialist remote LATAM", "implementador de software remoto"]
+    variantes: ["Implementation Consultant", "Implementador de software", "Analista de implementación", "Especialista de implementación"]
+  Application Support:
+    consultas: ["soporte técnico remoto media jornada", "application support remote LATAM"]
+    variantes: ["Soporte de aplicaciones", "Soporte técnico", "Soporte funcional", "Technical Support", "Support Engineer", "Service Desk"]
+  Digital Operations Assistant:
+    consultas: ["digital operations assistant remote LATAM", "analista de operaciones digitales remoto"]
+    variantes: ["Digital Operations", "Operaciones digitales", "Product Operations"]
+  Freelance Web Developer:
+    consultas: ["part-time web developer contractor", "desarrollador freelance remoto"]
+    variantes: ["Desarrollador freelance", "Freelance Developer", "Web Developer Contractor", "Software Contractor"]
+
+excluir_titulo:
+  - vendedor
+  - vendedora
+  # "ventas" sola excluiría "Analista de Datos - Ventas": van los puestos de venta, como en inglés.
+  - ejecutivo de ventas
+  - ejecutiva de ventas
+  - representante de ventas
+  - asesor de ventas
+  - asesora de ventas
+  - agente de ventas
+  - ventas telefónicas
+  - preventa
+  - asesor comercial
+  - ejecutivo comercial
+  - sales representative
+  - sales engineer
+  - sales development
+  - sales executive
+  - sales associate
+  - sales support
+  - sales advisor
+  - sales consultant
+  - telemarketing
+  - telemarketer
+  - call center
+  - atención al cliente
+  - customer service representative

@@ -1,0 +1,40 @@
+name: CI — tests
+
+# Corre la misma suite que `make ci` (lint + tests) en cada push. El repo privado y su espejo
+# público (Benicere/work-finder, sin historial, desde el 24/12/2026) usan este mismo archivo.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Instalar dependencias
+        run: uv sync --no-install-project
+
+      - name: Preparar perfil de ejemplo
+        # profile.yaml real está gitignored (PII); en CI usamos el de ejemplo.
+        run: cp config/profile.example.yaml config/profile.yaml
+
+      - name: Lint (ruff)
+        run: uv run ruff check .
+
+      - name: Tests
+        run: uv run pytest
