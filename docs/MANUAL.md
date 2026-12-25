@@ -87,7 +87,7 @@ El perfil del radar es `config/perfil_match.yaml` (lo arma otro proceso; si no e
 consulta el VPS.
 
 ```powershell
-$VPS = "botuser@IP_DEL_VPS"
+$VPS = "deploy@IP_DEL_VPS"
 
 # 1. Clave propia para el radar (sin contraseña: la usa la tarea programada)
 ssh-keygen -t ed25519 -f "$env:USERPROFILE\.ssh\work_finder_ed25519" -N '""' -C work-finder-radar
@@ -109,10 +109,10 @@ En el VPS (`ssh $VPS`):
 ```bash
 # 5. Cron cada 10 min (cada fuente respeta su propio intervalo)
 crontab -e
-*/10 * * * * cd /home/botuser/work-finder && nice -n 15 timeout 300 /usr/bin/python3 work_finder_vps.py revisar >/dev/null 2>&1
+*/10 * * * * cd /home/deploy/work-finder && nice -n 15 timeout 300 /usr/bin/python3 work_finder_vps.py revisar >/dev/null 2>&1
 
 # 6. Autorizar la clave de la PC, forzada a un solo comando (una línea en ~/.ssh/authorized_keys)
-restrict,command="/usr/bin/python3 /home/botuser/work-finder/work_finder_vps.py ssh" ssh-ed25519 AAAA...(work_finder_ed25519.pub) work-finder-radar
+restrict,command="/usr/bin/python3 /home/deploy/work-finder/work_finder_vps.py ssh" ssh-ed25519 AAAA...(work_finder_ed25519.pub) work-finder-radar
 ```
 
 `restrict` no da consola, túneles ni reenvíos: con esa clave la PC solo puede pedir

@@ -55,7 +55,7 @@ uv run python radar.py estado     # estado del radar (imprime la IP del VPS: no 
   `recommended` siempre se recalcula con `min_fit_score`.
 - La regla de privacidad del perfil (qué sale hacia una API externa) vive **solo** en `ia.preparar`.
 - Los `.ps1` van en UTF-8 **con BOM** y CRLF (`.gitattributes`).
-- La IP del VPS va solo en `.env` (`WF_VPS`). En docs: `$VPS` / `botuser@IP_DEL_VPS`.
+- La IP del VPS va solo en `.env` (`WF_VPS`). En docs: `$VPS` / `deploy@IP_DEL_VPS`.
 - Idioma: el código del radar y sus tests en español; `src/` del bot clásico y sus tests en inglés.
   Lo que lee una persona (ventana, mensajes) en español rioplatense.
 

@@ -271,7 +271,7 @@ entra en backoff sin frenar a las demás. Después, Telegram si corresponde.
 | Clave ssh del radar | `%USERPROFILE%\.ssh\work_finder_ed25519` | no |
 | Análisis personales | `docs/private/` | no |
 
-La IP del VPS va solo en `.env` (`WF_VPS`); la documentación usa `$VPS` / `botuser@IP_DEL_VPS`.
+La IP del VPS va solo en `.env` (`WF_VPS`); la documentación usa `$VPS` / `deploy@IP_DEL_VPS`.
 
 ## 9. Riesgos y mitigaciones
 
