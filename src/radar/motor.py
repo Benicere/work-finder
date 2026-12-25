@@ -130,9 +130,10 @@ class Motor:
 
     def evaluar(self, segundos: float, maximo: int | None = None) -> Counter:
         st: Counter = Counter()
+        self._recuperar_trabadas(st)
         inicio = self.reloj()
         for o in self._orden_evaluacion():
-            if self.reloj() - inicio > segundos or (maximo is not None and st["evaluadas"] >= maximo):
+            if self.reloj() - inicio >= segundos or (maximo is not None and st["evaluadas"] >= maximo):
                 break
             media = filtro.es_ventana_por_jornada(o["jornada"])
             t0 = self.reloj()
@@ -162,28 +163,48 @@ class Motor:
             st["evaluadas"] += 1
             log.info("IA %s · %s — %s: puntaje %s, %s (%.0f s)", plan.motivo, o["titulo"], o["empresa"],
                      ev.puntaje, ev.decision, self.reloj() - t0)
-            self.db.actualizar(o["id"], ia=ev.model_dump(), puntaje_ia=ev.puntaje, ia_estado="hecha",
-                               ia_modo=plan.motivo, idioma=ev.idioma)
-            # Reglas duras (estafa, no trabajable desde Argentina, seniority, años): descartan siempre.
-            rech = self.ia.rechazo(ev, self.max_anios)
-            if rech:
-                st["rechazo_ia"] += 1
-                self.db.actualizar(o["id"], destino=puntaje.DESCARTADA, destino_motivo=f"IA: {rech}",
-                                   puntaje=puntaje.combinar(o["puntaje_rapido"] or 0, ev.puntaje))
-                continue
-            # Duda blanda (la IA no dice "aplicar"): la decide el puntaje final, nunca abre ventana.
-            duda = self.ia.duda(ev)
-            destino = self.decidir(self.db.obtener(o["id"]), ev, duda=duda)
-            if duda:
-                st["duda_lista" if destino == puntaje.LISTA else "duda_descartada"] += 1
+            self._cerrar_evaluacion(self.db.obtener(o["id"]), ev, plan.motivo, st)
         return st
 
-    def decidir(self, o: dict, ev, duda: str | None = None) -> str:
+    def _cerrar_evaluacion(self, o: dict, ev, modo: str, st: Counter) -> None:
+        """Guarda la evaluación junto con el destino, en una sola escritura: "hecha" con destino
+        "evaluando" es una fila que _orden_evaluacion no retoma (C04)."""
+        evaluacion = {"ia": ev.model_dump(), "puntaje_ia": ev.puntaje, "ia_estado": "hecha",
+                      "ia_modo": modo, "idioma": ev.idioma}
+        # Reglas duras (estafa, no trabajable desde Argentina, seniority, años): descartan siempre.
+        rech = self.ia.rechazo(ev, self.max_anios)
+        if rech:
+            st["rechazo_ia"] += 1
+            self.db.actualizar(o["id"], **evaluacion, destino=puntaje.DESCARTADA, destino_motivo=f"IA: {rech}",
+                               puntaje=puntaje.combinar(o["puntaje_rapido"] or 0, ev.puntaje))
+            return
+        # Duda blanda (la IA no dice "aplicar"): la decide el puntaje final, nunca abre ventana.
+        duda = self.ia.duda(ev)
+        destino = self.decidir(o, ev, duda=duda, evaluacion=evaluacion)
+        if duda:
+            st["duda_lista" if destino == puntaje.LISTA else "duda_descartada"] += 1
+
+    def _recuperar_trabadas(self, st: Counter) -> None:
+        """Decide las filas que un corte dejó evaluadas y sin destino (versiones anteriores a C04).
+        Reusa la evaluación guardada, validada de nuevo; si no sirve, la oferta vuelve a la cola."""
+        for o in self.db.buscar("destino = ? AND ia_estado = 'hecha'", (puntaje.EVALUANDO,)):
+            try:
+                ev = self.ia.validar(o["ia"])
+            except LLMValidationError as e:
+                log.warning("Evaluación guardada inválida de %s, se repite: %s", o["id"], e)
+                self.db.actualizar(o["id"], ia_estado="pendiente")
+                continue
+            log.info("Se retoma %s: estaba evaluada y sin destino", o["id"])
+            st["recuperadas"] += 1
+            self._cerrar_evaluacion(o, ev, o["ia_modo"], st)
+
+    def decidir(self, o: dict, ev, duda: str | None = None, evaluacion: dict | None = None) -> str:
         """Destino final de una oferta ya evaluada (o sin IA, con ev=None).
 
         duda: el porqué de la IA cuando no recomienda aplicar y no hubo regla dura. Ahí el umbral es
         WF_UMBRAL_DUDA y lo mejor que puede pasar es la lista: un "descartar" del modelo es una
-        opinión, alcanza para no interrumpir con una ventana pero no para esconder la oferta."""
+        opinión, alcanza para no interrumpir con una ventana pero no para esconder la oferta.
+        evaluacion: columnas de la IA, que se guardan en la misma escritura que el destino."""
         final = puntaje.combinar(o.get("puntaje_rapido") or 0, ev.puntaje if ev else None)
         motivos = (ev.motivos if ev and ev.motivos else o.get("motivos") or [])[:3]
         etiqueta = (o.get("jornada") or {}).get("etiqueta")
@@ -206,7 +227,8 @@ class Motor:
                                           self.perfil.acepta_jornada_completa_remota)
             if d2 != puntaje.DESCARTADA:
                 destino, motivo = puntaje.LISTA, f"la IA la aprueba, puntaje {final} < {self.cfg.umbral}"
-        campos = {"puntaje": final, "motivos": motivos, "destino": destino, "destino_motivo": motivo}
+        campos = {**(evaluacion or {}), "puntaje": final, "motivos": motivos, "destino": destino,
+                  "destino_motivo": motivo}
         if not ev:
             campos["ia_estado"] = "sin_ia"
         else:
@@ -221,26 +243,38 @@ class Motor:
                 campos.update(destino=puntaje.LISTA, destino_motivo=f"tope diario de {self.cfg.tope_ventanas_dia} ventanas")
             else:
                 campos.update(estado="mostrar", mensaje_estado="pendiente")
-                self.db.sumar_ventana(fecha)
+                self.db.abrir_ventana(o["id"], fecha, **campos)
+                return destino
         self.db.actualizar(o["id"], **campos)
         return campos["destino"]
 
     # --- 3. ventana ----------------------------------------------------------------------
     def aplicar_acciones(self) -> int:
+        """Cada lote va en una transacción junto con su marca de aplicado: si el proceso se corta, el
+        lote se repite entero o, si ya estaba guardado, solo se borra. Nunca se duplica el feedback."""
         n = 0
-        for a in ventana.consumir_acciones(self.cfg.datos):
-            if not self.db.existe(a["id"]):
-                continue
-            n += 1
-            if a["accion"] == "abrir":
-                self.db.actualizar(a["id"], estado="abierta")
-            elif a["accion"] == "descartar":
-                self.db.actualizar(a["id"], estado="descartada")
-                self.db.guardar_feedback(a["id"], a.get("motivo") or "otro")
-                self._fcfg = None
-            elif a["accion"] == "posponer":
-                self.db.actualizar(a["id"], estado="mostrar", mostrar_desde=self.reloj() + 3600)
+        for lote, acciones in ventana.lotes_de_acciones(self.cfg.datos):
+            marca = f"acciones_{lote.name}"
+            with self.db.transaccion():
+                if not self.db.meta(marca):
+                    n += sum(self._aplicar_accion(a) for a in acciones)
+                    self.db.poner_meta(marca, 1)
+            if ventana.borrar_lote(lote):
+                self.db.borrar_meta(marca)
         return n
+
+    def _aplicar_accion(self, a: dict) -> bool:
+        if not self.db.existe(a["id"]):
+            return False
+        if a["accion"] == "abrir":
+            self.db.actualizar(a["id"], estado="abierta")
+        elif a["accion"] == "descartar":
+            self.db.actualizar(a["id"], estado="descartada")
+            self.db.guardar_feedback(a["id"], a.get("motivo") or "otro")
+            self._fcfg = None
+        elif a["accion"] == "posponer":
+            self.db.actualizar(a["id"], estado="mostrar", mostrar_desde=self.reloj() + 3600)
+        return True
 
     def para_mostrar(self) -> list[dict]:
         return self.db.buscar("estado = 'mostrar' AND mostrar_desde <= ?", (self.reloj(),),
@@ -276,7 +310,7 @@ class Motor:
         for o in ofertas:
             if o.get("mensaje_estado") not in self._MENSAJE_A_HACER:
                 continue
-            if self.reloj() - inicio > segundos:
+            if self.reloj() - inicio >= segundos:
                 break
             if self._espera:                       # el guardián ya dijo "esperar" en este ciclo
                 self._marcar_mensaje(o, mensaje_estado="sin_recursos")

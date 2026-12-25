@@ -43,5 +43,6 @@ class IAFalsa:
     def generar_mensaje(self, o, perfil, cfg, motivos, idioma="es"):
         return "Hola, me interesa.", recursos.Plan(recursos.GPU)
 
+    validar = staticmethod(ia.validar)
     rechazo = staticmethod(ia.rechazo)
     duda = staticmethod(ia.duda)

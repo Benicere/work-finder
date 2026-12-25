@@ -1,6 +1,6 @@
 # Tests
 
-> **Para:** quien mantiene · **Clase:** VIVO · **Revisado:** 19/12/2026
+> **Para:** quien mantiene · **Clase:** VIVO · **Revisado:** 25/12/2026
 > **Responde:** ¿cómo se corren los tests, qué no tocan y qué cubre cada archivo?
 
 ## Cómo correrlos
@@ -60,7 +60,8 @@ en inglés.
 | `test_radar_puntaje.py` | `src/radar/puntaje.py` |
 | `test_radar_recursos.py` | `src/radar/recursos.py` (guardián de recursos) |
 | `test_radar_ia.py` | `src/radar/ia.py` |
-| `test_radar_motor.py` | `src/radar/motor.py` y `src/radar/almacen.py` · C03 comprueba los cuatro descartes previos a la IA, el ID repetido y dos ofertas válidas iguales |
+| `test_radar_motor.py` | `src/radar/motor.py` y `src/radar/almacen.py` · C03 comprueba los cuatro descartes previos a la IA, el ID repetido y dos ofertas válidas iguales · C04 corta el proceso a mitad de la evaluación y retoma las ofertas trabadas · C05 corta la aplicación de los clics de la ventana y comprueba que no se pierdan ni se dupliquen |
+| `test_radar_ciclo.py` | `radar.py ciclo`: reparto de `WF_SEGUNDOS_IA` entre las tres fases, con reloj falso |
 | `test_radar_almacen.py` | `src/radar/almacen.py` |
 | `test_radar_ventana.py` | `src/radar/ventana.py` y, de `src/radar/util.py`, la escritura atómica y `lanzar_suelto` (por WMI, sin lanzar nada) |
 | `test_pc_scripts.py` | `pc/*.ps1` (codificación) |

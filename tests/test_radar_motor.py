@@ -1,14 +1,18 @@
 """Tests de src/radar/motor.py: ingreso -> IA -> ventana -> notas, con IA falsa y sin ventanas reales."""
 
 import json
+import os
+import sqlite3
 import time
+from pathlib import Path
 
 import pytest
 from radar_comun import IAFalsa, oferta
 
 from src.radar import recursos
+from src.radar.almacen import Almacen
 from src.radar.config import RadarConfig
-from src.radar.motor import hoy
+from src.radar.motor import Motor, hoy
 
 # --- ingreso --------------------------------------------------------------------------------
 
@@ -189,11 +193,191 @@ def test_acciones_de_la_ventana_vuelven_por_jsonl(motor, tmp_path):
     assert st["prefiltro"] == 1                                     # empresa excluida por el feedback
 
 
+def _anotar(ruta, *acciones):
+    """Como la ventana: una línea por clic. Un str va tal cual (línea rota)."""
+    with open(ruta, "a", encoding="utf-8") as f:
+        f.writelines((a if isinstance(a, str) else json.dumps(a)) + "\n" for a in acciones)
+
+
+def _descartar(i):
+    return {"id": f"getonbrd:{i}", "accion": "descartar", "motivo": "empresa"}
+
+
+def _feedback(motor):
+    return [f["id"] for f in motor.db.db.execute("SELECT id FROM feedback ORDER BY rowid")]
+
+
+def _reiniciar(motor):
+    """Otro proceso sobre los mismos archivos: lo que no se confirmó en la base no existe."""
+    motor.db.cerrar()
+    return Motor(motor.cfg, motor.perfil, Almacen(motor.cfg.datos / "radar.db"), ia_mod=IAFalsa())
+
+
+@pytest.mark.parametrize("corte", [
+    "UPDATE ON ofertas WHEN NEW.id = 'getonbrd:1'",
+    "INSERT ON feedback WHEN NEW.id = 'getonbrd:1'",
+    "UPDATE ON ofertas WHEN NEW.id = 'getonbrd:2'",
+    "INSERT ON feedback WHEN NEW.id = 'getonbrd:2'",
+], ids=["primera_escritura", "primer_feedback", "segunda_oferta", "ultimo_feedback"])
+def test_corte_al_aplicar_no_pierde_ni_duplica_clics(motor, tmp_path, corte):
+    """C05: el lote se borraba antes de guardar; un corte perdía los clics."""
+    motor.ingresar([oferta("1"), oferta("2")])
+    _anotar(tmp_path / "acciones.jsonl", _descartar(1), _descartar(2))
+    # TEMP: el disparador muere con la conexión, así que el "reinicio" ya no lo tiene.
+    motor.db.db.execute(f"CREATE TEMP TRIGGER corte BEFORE {corte} BEGIN SELECT RAISE(ABORT, 'corte'); END")
+    with pytest.raises(sqlite3.Error, match="corte"):
+        motor.aplicar_acciones()
+    otro = _reiniciar(motor)
+    assert otro.aplicar_acciones() == 2
+    assert [otro.db.obtener(f"getonbrd:{i}")["estado"] for i in (1, 2)] == ["descartada"] * 2
+    assert _feedback(otro) == ["getonbrd:1", "getonbrd:2"]
+    assert otro.aplicar_acciones() == 0 and not list(tmp_path.glob("acciones*"))
+
+
+def test_lote_guardado_sin_borrar_no_se_reaplica(motor, tmp_path, monkeypatch):
+    """Corte entre la confirmación en la base y el borrado del archivo."""
+    motor.ingresar([oferta("1")])
+    _anotar(tmp_path / "acciones.jsonl", _descartar(1))
+
+    def en_uso(self, missing_ok=False):
+        raise PermissionError("en uso")
+
+    with monkeypatch.context() as m:
+        m.setattr(Path, "unlink", en_uso)
+        assert motor.aplicar_acciones() == 1
+    otro = _reiniciar(motor)
+    assert otro.aplicar_acciones() == 0
+    assert _feedback(otro) == ["getonbrd:1"] and not list(tmp_path.glob("acciones*"))
+    assert otro.db.db.execute("SELECT COUNT(*) FROM meta WHERE k LIKE 'acciones%'").fetchone()[0] == 0
+
+
+def test_lote_huerfano_se_aplica_antes_que_los_clics_nuevos(motor, tmp_path):
+    motor.ingresar([oferta("1")])
+    huerfano = tmp_path / "acciones.4321.tomado"
+    _anotar(huerfano, {"id": "getonbrd:1", "accion": "posponer"})
+    os.utime(huerfano, (time.time() - 60,) * 2)
+    _anotar(tmp_path / "acciones.jsonl", {"id": "getonbrd:1", "accion": "abrir"})
+    assert motor.aplicar_acciones() == 2
+    assert motor.db.obtener("getonbrd:1")["estado"] == "abierta"
+
+
+def test_linea_invalida_no_traba_el_lote(motor, tmp_path):
+    """Rota, de otro tipo, con un id que SQLite no acepta o de una oferta que no existe: se saltea."""
+    motor.ingresar([oferta("1")])
+    _anotar(tmp_path / "acciones.jsonl", '{"id": "getonb', "[1]", {"id": ["x"], "accion": "abrir"},
+            {"id": "\ud800", "accion": "abrir"}, _descartar(99), _descartar(1))
+    assert motor.aplicar_acciones() == 1
+    assert _feedback(motor) == ["getonbrd:1"] and not list(tmp_path.glob("acciones*"))
+
+
 def test_durante_una_partida_la_ventana_espera(motor, monkeypatch):
     motor.ingresar([oferta("1")])
     motor.evaluar(60)
     monkeypatch.setattr(recursos, "partida_en_curso", lambda _j: True)
     assert motor.mostrar().startswith("partida")
+
+
+# --- cortes a mitad de la evaluación (C04) --------------------------------------------------
+
+class Corte(BaseException):
+    """El proceso muere: no es Exception, así que el motor no puede atraparlo."""
+
+
+def _reabrir(motor, tmp_path):
+    motor.db.cerrar()
+    motor.db = Almacen(tmp_path / "radar.db")
+
+
+@pytest.mark.parametrize("ia_falsa, destino, ventanas", [
+    ({}, "ventana", 1),
+    ({"puntaje": 60, "decision": "descartar"}, "lista", 0),
+    ({"trabajable_desde_argentina": False}, "descartada", 0),
+], ids=["ventana", "duda", "rechazo"])
+def test_corte_tras_guardar_la_evaluacion_conserva_el_destino(motor, tmp_path, monkeypatch, ia_falsa, destino, ventanas):
+    """El proceso muere justo después de la primera escritura sobre la oferta, sea cual sea."""
+    motor.ia = IAFalsa(**ia_falsa)
+    motor.ingresar([oferta("1")])
+
+    def y_muere(metodo):
+        def envuelto(*a, **k):
+            metodo(*a, **k)
+            raise Corte
+        return envuelto
+
+    with monkeypatch.context() as m:
+        for nombre in ("actualizar", "abrir_ventana"):
+            if hasattr(Almacen, nombre):
+                m.setattr(Almacen, nombre, y_muere(getattr(Almacen, nombre)))
+        with pytest.raises(Corte):
+            motor.evaluar(60)
+    _reabrir(motor, tmp_path)
+    o = motor.db.obtener("getonbrd:1")
+    assert (o["ia_estado"], o["destino"]) == ("hecha", destino)
+    assert o["ia"]["puntaje"] == o["puntaje_ia"] == motor.ia.puntaje
+    assert motor.db.ventanas_hoy(hoy(motor.reloj())) == ventanas
+
+
+def test_corte_antes_de_guardar_el_destino_reintenta_la_oferta(motor, tmp_path, monkeypatch):
+    motor.ingresar([oferta("1")])
+
+    def muere(*_a, **_k):
+        raise Corte
+
+    with monkeypatch.context() as m:
+        m.setattr(motor, "decidir", muere)
+        with pytest.raises(Corte):
+            motor.evaluar(60)
+    _reabrir(motor, tmp_path)
+    assert motor.db.obtener("getonbrd:1")["ia_estado"] == "pendiente"
+    assert motor.evaluar(60)["evaluadas"] == 1
+    assert motor.db.obtener("getonbrd:1")["destino"] == "ventana"
+
+
+def test_falla_al_guardar_la_ventana_no_gasta_el_tope(motor):
+    motor.ingresar([oferta("1")])
+    motor.db.db.execute("CREATE TRIGGER falla BEFORE UPDATE OF destino ON ofertas "
+                        "BEGIN SELECT RAISE(ABORT, 'disco lleno'); END")
+    with pytest.raises(sqlite3.IntegrityError):
+        motor.evaluar(60)
+    assert motor.db.ventanas_hoy(hoy(motor.reloj())) == 0
+
+
+def _trabar(motor, tmp_path, **campos):
+    """Deja la oferta 1 como la dejaba el corte: evaluada por la IA y con destino "evaluando"."""
+    motor.ingresar([oferta("1")])
+    ev, _ = motor.ia.evaluar({}, None, None)
+    motor.db.actualizar("getonbrd:1", **{"ia": ev.model_dump(), "puntaje_ia": ev.puntaje, "ia_estado": "hecha",
+                                         "ia_modo": "GPU de prueba", "idioma": "es", **campos})
+    _reabrir(motor, tmp_path)
+    motor.ia.llamadas = 0
+
+
+def test_oferta_trabada_se_decide_sin_volver_a_llamar_a_la_ia(motor, tmp_path):
+    _trabar(motor, tmp_path)
+    motor.ia.esperar = True                    # ni siquiera necesita que la IA esté disponible
+    st = motor.evaluar(60)
+    o = motor.db.obtener("getonbrd:1")
+    assert o["destino"] == "ventana" and o["estado"] == "mostrar" and o["ia_modo"] == "GPU de prueba"
+    assert st["recuperadas"] == 1 and motor.ia.llamadas == 0
+    assert motor.evaluar(60)["recuperadas"] == 0
+    assert motor.db.ventanas_hoy(hoy(motor.reloj())) == 1
+
+
+def test_oferta_trabada_revalida_la_evaluacion_guardada(motor, tmp_path):
+    """El tope por requisito excluyente lo pone el modelo Pydantic: leída cruda, abriría ventana con 95."""
+    _trabar(motor, tmp_path, puntaje_ia=95, ia={"decision": "aplicar", "puntaje": 95, "motivos": ["Usa React"],
+                                                "faltantes": ["Firebase excluyente"]})
+    motor.evaluar(60)
+    o = motor.db.obtener("getonbrd:1")
+    assert o["puntaje_ia"] == o["ia"]["puntaje"] == 60 and motor.ia.llamadas == 0
+
+
+@pytest.mark.parametrize("guardada", ['{"puntaje": 80, "senio', "[1]"], ids=["truncada", "no_es_objeto"])
+def test_oferta_trabada_con_evaluacion_ilegible_se_reevalua(motor, tmp_path, guardada):
+    _trabar(motor, tmp_path, ia=guardada)
+    st = motor.evaluar(60)
+    assert st["evaluadas"] == 1 and motor.ia.llamadas == 1
+    assert motor.db.obtener("getonbrd:1")["destino"] == "ventana"
 
 
 # --- fallas y recursos ----------------------------------------------------------------------
@@ -210,6 +394,18 @@ def test_error_de_ia_se_cuenta_y_el_ciclo_sigue(motor):
     motor.ingresar([oferta("1")])
     assert motor.evaluar(60)["error"] == 1
     assert motor.db.obtener("getonbrd:1")["ia_estado"] == "error"
+
+
+@pytest.mark.parametrize("segundos", [0, -1])
+def test_sin_tiempo_no_empieza_otra_llamada_a_la_ia(motor, segundos):
+    """Con el reloj quieto: comparar con ">" dejaba pasar una llamada con 0 segundos."""
+    motor.reloj = lambda: 1_800_000_000.0
+    motor.ingresar([oferta("1"), oferta("2")])
+    motor.evaluar(60, maximo=1)
+    assert motor.ia.llamadas == 1 and len(motor.para_mostrar()) == 1
+    motor.evaluar(segundos)
+    assert motor.ia.llamadas == 1
+    assert motor.mensajes(segundos) == 0
 
 
 def test_nota_que_quedo_generando_se_retoma(motor):

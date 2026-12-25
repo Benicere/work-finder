@@ -87,11 +87,14 @@ def cmd_ciclo(_args) -> None:
                 log.info("VPS: %s", dict(st))
         except Exception as e:  # sin VPS el resto sigue (ventana, IA)
             log.warning("VPS: %s", e)
+        # Un solo plazo para las tres fases: lo que una no usa queda para las siguientes. Decide si
+        # empieza otra llamada a la IA; la que está en curso no se corta y puede terminar tarde.
         mitad = cfg.segundos_ia_por_ciclo / 2
+        fin = m.reloj() + cfg.segundos_ia_por_ciclo
         m.evaluar(mitad)              # primero lo que puede abrir ventana
         m.mostrar()                   # la ventana sale YA
-        m.mensajes(mitad)             # el mensaje para el reclutador, después
-        m.evaluar(mitad)
+        m.mensajes(min(mitad, fin - m.reloj()))   # el mensaje para el reclutador, después
+        m.evaluar(fin - m.reloj())
         m.mostrar()
 
 

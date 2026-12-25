@@ -5,6 +5,7 @@ import json
 import sqlite3
 import time
 from collections import Counter
+from contextlib import contextmanager
 from pathlib import Path
 
 from servidor.filtro import GENERICAS, normalizar
@@ -70,6 +71,17 @@ class Almacen:
     def cerrar(self):
         self.db.close()
 
+    @contextmanager
+    def transaccion(self):
+        """Varias escrituras en un solo commit: o quedan todas o ninguna. Reentrante: los métodos que
+        escriben se suman a la transacción abierta en vez de confirmar por su cuenta."""
+        if self.db.in_transaction:
+            yield
+            return
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            yield
+
     # --- ofertas ---
     def existe(self, id_: str) -> bool:
         return self.db.execute("SELECT 1 FROM ofertas WHERE id = ?", (id_,)).fetchone() is not None
@@ -90,7 +102,7 @@ class Almacen:
     def insertar(self, datos: dict) -> None:
         d = _serializar(datos)
         cols = [c for c in d if c in COLUMNAS]
-        with self.db:
+        with self.transaccion():
             self.db.execute(f"INSERT OR IGNORE INTO ofertas({', '.join(cols)}) VALUES({', '.join('?' * len(cols))})",
                             [d[c] for c in cols])
 
@@ -98,7 +110,7 @@ class Almacen:
         if not campos:
             return
         campos = _serializar(campos)
-        with self.db:
+        with self.transaccion():
             self.db.execute(f"UPDATE ofertas SET {', '.join(f'{k} = ?' for k in campos)} WHERE id = ?",
                             [*campos.values(), id_])
 
@@ -116,21 +128,31 @@ class Almacen:
         return f["v"] if f else defecto
 
     def poner_meta(self, k: str, v) -> None:
-        with self.db:
+        with self.transaccion():
             self.db.execute("INSERT INTO meta(k, v) VALUES(?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v",
                             (k, str(v)))
+
+    def borrar_meta(self, k: str) -> None:
+        with self.transaccion():
+            self.db.execute("DELETE FROM meta WHERE k = ?", (k,))
 
     def ventanas_hoy(self, fecha: str) -> int:
         return int(self.meta(f"ventanas_{fecha}", 0) or 0)
 
-    def sumar_ventana(self, fecha: str) -> None:
-        self.poner_meta(f"ventanas_{fecha}", self.ventanas_hoy(fecha) + 1)
+    def abrir_ventana(self, id_: str, fecha: str, **campos) -> None:
+        """Actualiza la oferta y suma una ventana al tope del día: las dos cosas o ninguna."""
+        campos = _serializar(campos)
+        with self.transaccion():
+            self.db.execute("INSERT INTO meta(k, v) VALUES(?, '1') "
+                            "ON CONFLICT(k) DO UPDATE SET v = CAST(v AS INTEGER) + 1", (f"ventanas_{fecha}",))
+            self.db.execute(f"UPDATE ofertas SET {', '.join(f'{k} = ?' for k in campos)} WHERE id = ?",
+                            [*campos.values(), id_])
 
     # --- "No me interesa" -> ajustes del filtro, sin reentrenar nada ---
     def guardar_feedback(self, id_: str, motivo: str, cuando: float | None = None) -> None:
         o = self.obtener(id_) or {}
         motivo = motivo if motivo in MOTIVOS_NO else "otro"
-        with self.db:
+        with self.transaccion():
             self.db.execute("INSERT INTO feedback(id, cuando, motivo, empresa, titulo) VALUES(?, ?, ?, ?, ?)",
                             (id_, cuando or time.time(), motivo, o.get("empresa", ""), o.get("titulo", "")))
 

@@ -1,6 +1,6 @@
 # Arquitectura
 
-> **Para:** quien mantiene · **Clase:** VIVO · **Revisado:** 24/12/2026
+> **Para:** quien mantiene · **Clase:** VIVO · **Revisado:** 25/12/2026
 > **Responde:** ¿cómo está armado work_finder, qué hace cada pieza y qué reglas no se rompen?
 
 ## Índice
@@ -104,7 +104,7 @@ PC (tarea "Work Finder Radar", cada minuto y al iniciar sesión)
 | `jobs.db` | PC, `data/` | `jobs` | `src/storage/database.py` (`init_db`) |
 
 Los tiempos se guardan como epoch en segundos (`REAL`). Archivos de estado de la PC en
-`data/radar/`: `ventana.json`, `acciones.jsonl`.
+`data/radar/`: `ventana.json`, `acciones.jsonl` (y `acciones.*.tomado` mientras se aplica).
 
 ## 5. Reglas del radar
 
@@ -226,6 +226,12 @@ todas las ofertas. La ventana aparece **ya**; la nota para el reclutador se gene
 mensaje" se habilita solo). Durante una partida (`League of Legends.exe`, no `LeagueClientUx.exe`)
 no aparece y espera sin límite; si estaba abierta, se esconde.
 
+Al empezar el ciclo se aplican los clics pendientes (`acciones.jsonl`). El archivo se renombra a
+`acciones.*.tomado` y se borra recién cuando sus cambios quedaron guardados: cada lote se aplica en una
+sola transacción, con su marca en `meta`. Si el proceso se corta, el ciclo siguiente retoma ese lote
+antes que los clics nuevos, sin duplicar el feedback. Solo lo hace quien tiene `ciclo.lock`, así que un
+`.tomado` a la vista siempre es huérfano.
+
 "No me interesa" con motivo empresa o estafa excluye la empresa; dos "no encaja" con la misma palabra
 del título la excluyen. No se reentrena nada: son reglas (`radar.py estado` muestra lo aprendido).
 
@@ -238,8 +244,16 @@ Un candado (`data/radar/ciclo.lock`) evita dos ciclos a la vez.
 1. Aplica `acciones.jsonl` (botones de la ventana).
 2. Si `WF_VPS` está configurado: `pendientes` por ssh → ingresa → `entregado N`. Si el VPS falla,
    se anota y el ciclo sigue.
-3. Evalúa con IA lo pendiente durante la mitad del tiempo por ciclo; muestra la ventana **ya**.
-4. Genera las notas para el reclutador; con el tiempo que queda, evalúa y muestra de nuevo.
+3. Evalúa con IA lo pendiente durante la mitad del tiempo por ciclo (`WF_SEGUNDOS_IA`); muestra la
+   ventana **ya**. Antes decide, con la evaluación guardada y sin llamar a la IA, las ofertas
+   evaluadas que un corte dejó sin destino.
+4. Genera las notas para el reclutador, también hasta la mitad; con el tiempo que queda, evalúa y
+   muestra de nuevo.
+
+Los pasos 3 y 4 comparten un solo plazo, que empieza con la primera evaluación. Vencido, no empieza
+otra llamada a la IA. La que está en curso no se corta: el ciclo puede pasarse lo que tarde esa
+llamada (su tope es el `timeout` que fija el guardián, `recursos.TIMEOUT_*`). Si una sola evaluación
+consume todo el plazo (modelo en CPU), las notas esperan a un ciclo con menos cola.
 
 ### 6.2 Pasada del VPS (`revisar`, cron)
 
@@ -258,6 +272,7 @@ entra en backoff sin frenar a las demás. Después, Telegram si corresponde.
 | La clave de la PC ejecuta otra cosa en el VPS | `restrict,command=` en `authorized_keys` + `despachar_ssh`; `test_radar_vps.py` |
 | Una URL rara llega a Chrome | `filtro.url_segura` + validación en `ventana.ps1` |
 | Un `.ps1` se guarda sin BOM | `test_pc_scripts.py` |
+| Un corte deja una oferta evaluada y sin destino, o gasta tope diario sin abrir ventana | una sola transacción: `Motor._cerrar_evaluacion` y `Almacen.abrir_ventana`; `test_radar_motor.py` |
 | `COLUMNAS` y la tabla difieren | `test_radar_almacen.py` |
 
 ## 8. Configuración y secretos

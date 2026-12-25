@@ -10,6 +10,7 @@ import json
 import os
 import sys
 import time
+from collections.abc import Iterator
 from pathlib import Path
 
 from src.logging_config import get_logger
@@ -70,26 +71,51 @@ def escribir(datos: Path, ofertas: list[dict], juegos: list[str] | tuple[str, ..
         return False
 
 
-def consumir_acciones(datos: Path) -> list[dict]:
-    """Lee y vacía acciones.jsonl (renombrándolo primero, para no perder lo que la ventana escriba)."""
-    r = rutas(datos)
-    if not r["acciones"].exists():
-        return []
-    tomado = r["acciones"].with_suffix(f".{os.getpid()}.tomado")
-    try:
-        os.replace(r["acciones"], tomado)
-    except OSError:
-        return []
+def _leer_acciones(lote: Path) -> list[dict]:
+    """Las líneas inválidas se saltean: reintentarlas trabaría el lote para siempre."""
     acciones = []
-    for linea in tomado.read_text(encoding="utf-8-sig", errors="replace").splitlines():
+    for linea in lote.read_text(encoding="utf-8-sig", errors="replace").splitlines():
         try:
             a = json.loads(linea)
-            if isinstance(a, dict) and a.get("id") and a.get("accion"):
+            if isinstance(a, dict) and isinstance(a.get("id"), str) and a["id"] and a.get("accion"):
+                a["id"].encode("utf-8")   # un \ud800 suelto pasa por JSON pero SQLite no lo acepta
                 acciones.append(a)
         except ValueError:
             continue
-    tomado.unlink(missing_ok=True)
     return acciones
+
+
+def lotes_de_acciones(datos: Path) -> Iterator[tuple[Path, list[dict]]]:
+    """Lotes por aplicar, del más viejo al más nuevo. acciones.jsonl se renombra primero, para no
+    perder lo que la ventana escriba mientras tanto. Quien llama borra cada lote (`borrar_lote`)
+    recién cuando sus cambios quedaron guardados.
+
+    Llamar solo con ciclo.lock tomado: el candado se suelta al morir el proceso, así que cualquier
+    .tomado que aparezca acá es de uno que se cortó, nunca de otro vivo."""
+    # El nombre no se repite (un PID sí): un lote no pisa a otro ni hereda su marca de aplicado.
+    ruta = rutas(datos)["acciones"]
+    if ruta.exists():
+        try:
+            os.replace(ruta, ruta.with_suffix(f".{time.time_ns()}.{os.getpid()}.tomado"))
+        except OSError as e:   # la ventana está escribiendo justo
+            log.warning("No se pudo tomar %s, va en la próxima pasada: %s", ruta.name, e)
+    # La fecha es la del último clic del lote: renombrar no la cambia.
+    for lote in sorted(datos.glob("acciones.*.tomado"), key=lambda p: (p.stat().st_mtime_ns, p.name)):
+        try:
+            acciones = _leer_acciones(lote)
+        except OSError as e:
+            log.warning("No se pudo leer %s, se reintenta en la próxima pasada: %s", lote.name, e)
+            return   # sin seguir con los más nuevos: se aplicarían en otro orden
+        yield lote, acciones
+
+
+def borrar_lote(lote: Path) -> bool:
+    try:
+        lote.unlink(missing_ok=True)
+        return True
+    except OSError as e:
+        log.warning("No se pudo borrar %s (ya aplicado): %s", lote.name, e)
+        return False
 
 
 def abierta(datos: Path, ahora: float | None = None) -> bool:
