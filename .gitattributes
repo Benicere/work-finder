@@ -1,0 +1,9 @@
+# Normaliza saltos de línea: LF en el repo, sin importar el SO del que se commitea.
+* text=auto eol=lf
+
+# Scripts de Windows: mantener CRLF
+*.ps1 text eol=crlf
+
+# Binarios
+*.pdf binary
+*.db binary

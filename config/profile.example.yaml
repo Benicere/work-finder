@@ -1,0 +1,82 @@
+# ============================================================
+# PERFIL DEL CANDIDATO + CONFIGURACIÓN DE BÚSQUEDA
+# Copiá este archivo como config/profile.yaml y completá tus datos.
+# El loader (config/profile.py) lee este YAML; nada de esto va hardcodeado en Python.
+# ============================================================
+
+cv_profile:
+  name: "Nombre Apellido"
+  email: "tu-email@example.com"
+  phone: "1100000000"
+  location: "Ciudad, Provincia, País"
+
+  summary: >-
+    Resumen profesional breve del candidato: estudios en curso,
+    experiencia principal y perfil. Una o dos frases.
+
+  roles_target:
+    - "Web Developer"
+    - "Frontend Developer"
+    - "Fullstack Developer"
+    - "Junior Developer"
+
+  skills:
+    - "Next.js"
+    - "React"
+    - "JavaScript"
+    - "TypeScript"
+    - "HTML"
+    - "CSS"
+
+  experience:
+    - title: "Puesto"
+      company: "Empresa"
+      bullets:
+        - "Logro o responsabilidad 1"
+        - "Logro o responsabilidad 2"
+
+  education:
+    - title: "Carrera o curso"
+      institution: "Institución"
+      status: "En curso"
+
+  languages:
+    Español: "Nativo"
+    Inglés: "Intermedio"
+
+  # Términos que los ATS de RRHH buscan frecuentemente.
+  ats_keywords:
+    - "web development"
+    - "frontend"
+    - "fullstack"
+    - "React"
+    - "Next.js"
+    - "JavaScript"
+    - "TypeScript"
+    - "git"
+    - "REST API"
+    - "agile"
+
+  # Filtros que se aplican ANTES de gastar una llamada de IA.
+  exclude_title_keywords:
+    - "senior"
+    - "sr."
+    - "architect"
+    - "principal"
+    - "tech lead"
+    - "team lead"
+
+  exclude_description_keywords:
+    - "10+ years"
+    - "10 años de experiencia"
+    - "8+ years"
+    - "8 años de experiencia"
+
+  min_fit_score: 60  # score mínimo (0-100) para recomendar una oferta
+
+search_config:
+  keywords:
+    - "junior web developer"
+    - "frontend developer junior"
+    - "react developer"
+  max_jobs_per_run: 30   # tope de ofertas por búsqueda (bolsas públicas: Get on Board, Himalayas, Remote OK...)

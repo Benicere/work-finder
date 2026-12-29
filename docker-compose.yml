@@ -1,0 +1,15 @@
+services:
+  work-finder:
+    build: .
+    image: work-finder:latest
+    env_file:
+      - .env
+    volumes:
+      # Persistimos los datos y la salida fuera del contenedor.
+      - ./data:/app/data
+      - ./exports:/app/exports
+      - ./logs:/app/logs
+      - ./config/profile.yaml:/app/config/profile.yaml:ro
+    # Comando por defecto; sobreescribible:
+    #   docker compose run --rm work-finder results
+    command: ["search"]
